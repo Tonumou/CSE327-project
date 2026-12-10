@@ -16,6 +16,8 @@ from pydantic import BaseModel
 
 import config
 import database
+from abandoned_vehicle import check_abandoned, ensure_abandoned_columns
+from abandoned_vehicle import router as abandoned_router
 from auth import ensure_auth_tables, require_operator
 from auth import router as auth_router
 from detector import detector
@@ -41,10 +43,12 @@ async def lifespan(app: FastAPI):
     ensure_penalty_columns()     # Feature 3: no-show fees
     ensure_waitlist_table()      # Feature 3: queue for a full car park
     ensure_ev_columns()          # Feature 4: EV idle fee + turnover stage
+    ensure_abandoned_columns()  # Feature 2: flagged_abandoned marker on slots
     os.makedirs(config.UPLOAD_DIR, exist_ok=True)
     detector.start()
     grace_worker.add_job(assign_waitlist)     # freed spaces go to the first driver in the queue
     grace_worker.add_job(ev_turnover_check)   # Feature 4: "charging done, please move" messages
+    grace_worker.add_job(check_abandoned)     # Feature 2: flag cars parked far longer than normal
     grace_worker.start()         # auto-releases bookings after the 15-minute grace period
     yield
     # runs once when the server stops
@@ -67,6 +71,7 @@ app.include_router(notification_router)
 app.include_router(penalty_router)
 app.include_router(waitlist_router)
 app.include_router(ev_router)
+app.include_router(abandoned_router)
 
 # endpoints that change the set-up need a logged-in operator (see auth.py)
 OPERATOR_ONLY = [Depends(require_operator)]
