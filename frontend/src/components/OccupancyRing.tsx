@@ -1,15 +1,17 @@
 // Donut chart: share of free / reserved / occupied slots (plain SVG, no chart library)
+import { AlertTriangle } from "lucide-react";
 import { motion } from "motion/react";
 interface Props {
   free: number;
   reserved: number;
   occupied: number;
+  abandoned?: number; // Feature 2: a subset of "occupied", shown as a callout - not its own ring slice
 }
 
 const R = 52;
 const CIRCLE = 2 * Math.PI * R;
 
-export default function OccupancyRing({ free, reserved, occupied }: Props) {
+export default function OccupancyRing({ free, reserved, occupied, abandoned = 0 }: Props) {
   const total = free + reserved + occupied;
   const parts = [
     { label: "Free", value: free, color: "#10b981" },
@@ -67,6 +69,14 @@ export default function OccupancyRing({ free, reserved, occupied }: Props) {
             <span className="text-stone-500">Total</span>
             <span className="ml-auto font-bold tabular-nums">{total}</span>
           </li>
+          {/* Feature 2: subset of "Occupied" above, not its own slice of the ring */}
+          {abandoned > 0 && (
+            <li className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
+              <AlertTriangle className="size-3.5 shrink-0" />
+              <span>Possibly abandoned</span>
+              <span className="ml-auto font-bold tabular-nums">{abandoned}</span>
+            </li>
+          )}
         </ul>
       </div>
     </div>
