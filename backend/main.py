@@ -43,12 +43,12 @@ async def lifespan(app: FastAPI):
     ensure_penalty_columns()     # Feature 3: no-show fees
     ensure_waitlist_table()      # Feature 3: queue for a full car park
     ensure_ev_columns()          # Feature 4: EV idle fee + turnover stage
-    ensure_abandoned_columns()  # Feature 2: flagged_abandoned marker on slots
+    ensure_abandoned_columns()  # Feature 2: flagged_abandoned marker(the abanbondoned vehicles) on slots
     os.makedirs(config.UPLOAD_DIR, exist_ok=True)
     detector.start()
     grace_worker.add_job(assign_waitlist)     # freed spaces go to the first driver in the queue
     grace_worker.add_job(ev_turnover_check)   # Feature 4: "charging done, please move" messages
-    grace_worker.add_job(check_abandoned)     # Feature 2: flag cars parked far longer than normal
+    grace_worker.add_job(check_abandoned)     # Feature 2: flag cars parked far longer than normal(abandoned vehicles)
     grace_worker.start()         # auto-releases bookings after the 15-minute grace period
     yield
     # runs once when the server stops
