@@ -98,6 +98,7 @@ def check_abandoned(cur):
         duration = minutes_occupied(slot["updated_at"], now)
         z = (duration - mean_dur) / std_dur
 
+        # If the z-score is high enough, it's likely an abandoned vehicle
         if z > Z_THRESHOLD:
             hours = duration / 60
             notify_operators(
