@@ -20,3 +20,7 @@ desktop.ini
 
 # Office temporary lock files (created while a document is open)
 ~$*
+
+# Test run leftovers
+.pytest_cache/
+.coverage
