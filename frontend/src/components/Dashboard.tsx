@@ -5,6 +5,7 @@ import { getSlots, getStatus } from "../api";
 import { useAuth } from "../auth";
 import { Item, Reveal, Stagger, spring } from "../motion";
 import type { Slot, Status } from "../types";
+import AbandonedPanel, { useAbandonedFlags } from "./AbandonedPanel";
 import EvChargersPanel, { useEvChargers } from "./EvChargers";
 import LiveFeed from "./LiveFeed";
 import OccupancyRing from "./OccupancyRing";
@@ -49,6 +50,8 @@ export default function Dashboard({ onReserve }: { onReserve: () => void }) {
   const occupied = count("occupied");
   const isOperator = user?.role === "operator";
   const ev = useEvChargers(slots.some((s) => s.slot_type === "ev_charging"));
+  const abandoned = useAbandonedFlags(isOperator); // operator only - matches the API's require_operator guard
+  const abandonedCount = abandoned?.flags.length ?? 0;
   const byName = [...slots].sort((a, b) => a.slot_code.localeCompare(b.slot_code, undefined, { numeric: true }));
   const loading = status === null && !offline; // first load: show grey placeholders
 
@@ -120,8 +123,8 @@ export default function Dashboard({ onReserve }: { onReserve: () => void }) {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-          {Array.from({ length: 6 }, (_, i) => (
+        <div className={`grid grid-cols-2 gap-4 md:grid-cols-3 ${isOperator ? "xl:grid-cols-7" : "xl:grid-cols-6"}`}>
+          {Array.from({ length: isOperator ? 7 : 6 }, (_, i) => (
             <div key={i} className="card space-y-3 p-4">
               <div className="skeleton h-4 w-20" />
               <div className="skeleton h-8 w-12" />
@@ -131,13 +134,17 @@ export default function Dashboard({ onReserve }: { onReserve: () => void }) {
         </div>
       ) : (
       // cards come in one after another
-      <Stagger className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+      <Stagger className={`grid grid-cols-2 gap-4 md:grid-cols-3 ${isOperator ? "xl:grid-cols-7" : "xl:grid-cols-6"}`}>
         <Item><StatCard label="Total slots" value={total} icon={<ParkingSquare className="size-5" />} /></Item>
         <Item><StatCard label="Free" value={free} icon={<CircleParking className="size-5" />} tone="emerald" sub="ready to use" /></Item>
         <Item><StatCard label="Reserved" value={reserved} icon={<CalendarCheck className="size-5" />} tone="amber" sub="held for a driver" /></Item>
         <Item><StatCard label="Occupied" value={occupied} icon={<Car className="size-5" />} tone="rose" sub="car parked" /></Item>
         <Item><StatCard label="Vehicles seen" value={status?.cars_detected ?? 0} icon={<Car className="size-5" />} tone="indigo" sub="by YOLO" /></Item>
         <Item><StatCard label="Outside slots" value={status?.cars_outside_slots ?? 0} icon={<MapPinOff className="size-5" />} tone="orange" sub="possible anomaly" /></Item>
+        {/* Feature 2: operator only, same guard as the panel and the ring's callout */}
+        {isOperator && (
+          <Item><StatCard label="Abandoned" value={abandonedCount} icon={<AlertTriangle className="size-5" />} tone="rose" sub="parked far longer than usual" /></Item>
+        )}
       </Stagger>
       )}
 
@@ -147,7 +154,7 @@ export default function Dashboard({ onReserve }: { onReserve: () => void }) {
         </Reveal>
         <div className="space-y-6">
           <Reveal delay={0.08}>
-            <OccupancyRing free={free} reserved={reserved} occupied={occupied} />
+            <OccupancyRing free={free} reserved={reserved} occupied={occupied} abandoned={abandonedCount} />
           </Reveal>
           {isOperator && (
             <Reveal delay={0.16}>
@@ -160,6 +167,13 @@ export default function Dashboard({ onReserve }: { onReserve: () => void }) {
       <Reveal>
         <SlotMap slots={slots} onReserve={onReserve} />
       </Reveal>
+
+      {/* Feature 2: flagged slots (operator only, hides itself when nothing is flagged) */}
+      {abandoned && (
+        <Reveal>
+          <AbandonedPanel data={abandoned} />
+        </Reveal>
+      )}
 
       {/* Feature 4: charger turnover (only when the lot has EV chargers) */}
       {ev && (

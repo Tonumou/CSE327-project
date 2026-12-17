@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Accessibility, Car, Search, Zap } from "lucide-react";
+import { AlertTriangle, Accessibility, Car, Search, Zap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { spring } from "../motion";
 import { usePrefs } from "../prefs";
 import type { Slot } from "../types";
 
-type Filter = "all" | Slot["status"];
+type Filter = "all" | Slot["status"] | "abandoned";
 
 const LOOK: Record<Slot["status"], { tile: string; dot: string; label: string }> = {
   free: {
@@ -40,9 +40,12 @@ export default function SlotMap({ slots, onReserve }: { slots: Slot[]; onReserve
   const { prefs } = usePrefs();
   const compact = prefs.compactMap; // Settings -> "Compact slot map"
 
-  const count = (f: Filter) => (f === "all" ? slots.length : slots.filter((s) => s.status === f).length);
+  const matches = (s: Slot, f: Filter) =>
+    f === "all" ? true : f === "abandoned" ? !!s.flagged_abandoned : s.status === f;
+
+  const count = (f: Filter) => (f === "all" ? slots.length : slots.filter((s) => matches(s, f)).length);
   const shown = slots
-    .filter((s) => (filter === "all" || s.status === filter) && s.slot_code.toLowerCase().includes(query.trim().toLowerCase()))
+    .filter((s) => matches(s, filter) && s.slot_code.toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => a.slot_code.localeCompare(b.slot_code, undefined, { numeric: true })); // P2 before P10
 
   return (
@@ -64,23 +67,29 @@ export default function SlotMap({ slots, onReserve }: { slots: Slot[]; onReserve
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {(["all", "free", "reserved", "occupied"] as Filter[]).map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`chip relative border !px-2.5 !py-1 ${
-              filter === f
-                ? "border-transparent text-white"
-                : "border-stone-200 bg-white text-stone-600 hover:border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
-            }`}
-          >
-            {/* the dark marker slides to the chosen filter */}
-            {filter === f && <motion.span layoutId="map-filter" className="absolute inset-0 rounded bg-stone-900 dark:bg-brand-600" transition={spring} />}
-            {f !== "all" && <span className={`relative size-2 rounded-full ${LOOK[f].dot}`} />}
-            <span className="relative">{f === "all" ? "All" : LOOK[f].label}</span>
-            <span className="relative opacity-70">{count(f)}</span>
-          </button>
-        ))}
+        {(["all", "free", "reserved", "occupied", "abandoned"] as Filter[]).map((f) => {
+          // "abandoned" isn't a slot status, so it isn't in LOOK - give it its own dot/label here
+          const isAbandoned = f === "abandoned";
+          const dot = isAbandoned ? "bg-amber-500" : f !== "all" ? LOOK[f as Slot["status"]].dot : "";
+          const label = f === "all" ? "All" : isAbandoned ? "Abandoned" : LOOK[f as Slot["status"]].label;
+          return (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`chip relative border !px-2.5 !py-1 ${
+                filter === f
+                  ? "border-transparent text-white"
+                  : "border-stone-200 bg-white text-stone-600 hover:border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
+              }`}
+            >
+              {/* the dark marker slides to the chosen filter */}
+              {filter === f && <motion.span layoutId="map-filter" className="absolute inset-0 rounded bg-stone-900 dark:bg-brand-600" transition={spring} />}
+              {f !== "all" && (isAbandoned ? <AlertTriangle className="relative size-3" /> : <span className={`relative size-2 rounded-full ${dot}`} />)}
+              <span className="relative">{label}</span>
+              <span className="relative opacity-70">{count(f)}</span>
+            </button>
+          );
+        })}
       </div>
 
       {slots.length === 0 ? (
@@ -112,6 +121,12 @@ export default function SlotMap({ slots, onReserve }: { slots: Slot[]; onReserve
                   {s.slot_type === "ev_charging" && <Zap className="size-3.5" />}
                   {s.slot_type === "handicapped" && <Accessibility className="size-3.5" />}
                 </span>
+                {/* Feature 2: this car has stayed far longer than normal */}
+                {s.flagged_abandoned && (
+                  <span className="absolute top-1.5 left-1.5 text-amber-500" title="Possible abandoned vehicle">
+                    <AlertTriangle className="size-3.5" />
+                  </span>
+                )}
                 {/* flashes once when the status changes (key = status) */}
                 <motion.span
                   key={s.status}
@@ -132,6 +147,7 @@ export default function SlotMap({ slots, onReserve }: { slots: Slot[]; onReserve
                     {(s.hourly_rate ?? 2.5).toFixed(2)}/h
                   </span>
                   <span className="block opacity-80">Changed {timeAgo(s.updated_at)}</span>
+                  {s.flagged_abandoned && <span className="mt-1 block font-semibold text-amber-300">Possibly abandoned</span>}
                   {canBook && <span className="mt-1 block font-semibold text-emerald-300">Click to reserve →</span>}
                 </span>
               </motion.button>
