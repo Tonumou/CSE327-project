@@ -63,4 +63,4 @@ ALLOWED_ORIGINS = ["*"]
 #   http://localhost   http://localhost:8080   http://localhost:5173
 # (see README.txt, "GOOGLE SIGN-IN"). Empty = the "Continue with Google" button
 # explains that Google sign-in is not set up yet; email + password still works.
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "238039472755-6ms9h6man2t4b39gk8nbsppi7qqjvnmb.apps.googleusercontent.com"
