@@ -1,5 +1,6 @@
 // All calls to the FastAPI backend live in this file
 import type {
+  AbandonedStatus,
   AppNotification,
   AuthResponse,
   BookingTicket,
@@ -158,6 +159,9 @@ export const checkoutReservation = (id: number) =>
 // ---------- Feature 4: EV chargers ----------
 
 export const getEvChargers = () => request<EvStatus>("/api/ev/chargers");
+
+// Feature 2: slots currently flagged as possibly abandoned (operator only)
+export const getAbandonedFlags = () => request<AbandonedStatus>("/api/abandoned/flags");
 
 export const getMyPenalties = () => request<PenaltyStatus>("/api/penalties/me");
 

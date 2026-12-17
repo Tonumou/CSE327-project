@@ -14,6 +14,22 @@ export interface Slot {
   updated_at: string;
   slot_type?: SlotType; // Feature 3: set on the Slot Setup page
   hourly_rate?: number;
+  flagged_abandoned?: boolean; // Feature 2: true while the car has stayed far longer than normal
+}
+
+// Feature 2: a slot currently flagged as a possible abandoned vehicle
+export interface AbandonedFlag {
+  slot_id: number;
+  slot_code: string;
+  slot_type: SlotType;
+  minutes_occupied: number;
+  z_score: number;
+  since: string;
+}
+
+export interface AbandonedStatus {
+  flags: AbandonedFlag[];
+  threshold: number;
 }
 
 export interface Status {
