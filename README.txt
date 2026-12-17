@@ -237,6 +237,23 @@ of  --reload .
 
 
 =====================================================================
+RUN THE TESTS
+=====================================================================
+
+The tests are in  backend\tests . They use their own database
+"smart_parking_test" (made and deleted by the tests), so your real
+data is never touched. Start MySQL in XAMPP first, then in cmd:
+
+    cd C:\xampp\htdocs\smart-parking\backend
+    venv\Scripts\activate
+    pip install -r requirements-dev.txt     (first time only)
+    python -m pytest
+
+If MySQL is not running, the API tests are skipped and only the unit
+tests run. What each test checks: docs\TESTING.md
+
+
+=====================================================================
 SEE THE DATABASE
 =====================================================================
 
@@ -292,7 +309,8 @@ smart-parking\
   app\              -> built website (served by Apache)
   backend\          -> Python: main.py (API), detector.py (AI),
                        auto_slots.py (finds spaces), database.py (SQL),
-                       config.py (all settings), requirements.txt
+                       config.py (all settings), requirements.txt,
+                       tests\ (automated tests, run with pytest)
   database\         -> smart_parking.sql
   docs\             -> Smart_Parking_Documentation.pdf (full explanation)
   frontend\         -> React + TypeScript source code of the website
