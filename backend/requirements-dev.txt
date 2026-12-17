@@ -1,0 +1,4 @@
+# libraries only needed to run the tests (not for the website itself)
+-r requirements.txt
+pytest
+httpx
